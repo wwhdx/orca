@@ -148,6 +148,7 @@ export type GitHubProjectRow = {
   id: string
   itemType: GitHubProjectRowItemType
   content: {
+    id?: string
     number: number | null
     title: string
     /** DraftIssue body and optional detail-cache patch target; list rows do
@@ -222,6 +223,7 @@ export type GitHubProjectSettings = {
     lastOpenedAt: string
   }[]
   lastViewByProject: Record<string, { viewId: string }>
+  backlogViewByProject?: Record<string, string>
   activeProject: {
     owner: string
     ownerType: GitHubProjectOwnerType

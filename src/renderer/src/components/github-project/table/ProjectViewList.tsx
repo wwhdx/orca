@@ -26,6 +26,8 @@ import type {
 } from '../../../../../shared/github/projects/project-types'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useTranslate } from '@/i18n/use-translate'
+import { ProjectBacklogRows } from '../backlog/ProjectBacklogRows'
+import type { GitHubProjectBacklogGroup } from '../../../../../shared/github/projects/project-backlog-contract'
 
 type SortOverride = { fieldId: string; direction: GitHubProjectSortDirection }
 
@@ -60,6 +62,7 @@ type Props = {
   onStartWork?: (row: GitHubProjectRow) => void
   onOpenInBrowser?: (row: GitHubProjectRow) => void
   sourceTarget: RuntimeClientTarget
+  backlog?: { scopeKey: string; groups: readonly GitHubProjectBacklogGroup[]; query?: string }
 }
 
 export default function ProjectViewList({
@@ -71,7 +74,8 @@ export default function ProjectViewList({
   onEditIssueType,
   onStartWork,
   onOpenInBrowser,
-  sourceTarget
+  sourceTarget,
+  backlog
 }: Props): React.JSX.Element {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   // Keep header sorting local; null restores the view’s saved GitHub sort order.
@@ -156,11 +160,34 @@ export default function ProjectViewList({
     }
   }, [table, fields, sortOverride])
 
-  const groups = useMemo(() => {
-    // Sort before grouping because groupRows preserves input order within each bucket.
-    const sorted = sortRows(effectiveTable, effectiveTable.rows)
-    return groupRows(effectiveTable, sorted)
-  }, [effectiveTable])
+  const sorted = useMemo(() => sortRows(effectiveTable, effectiveTable.rows), [effectiveTable])
+  const backlogEnabled = backlog !== undefined
+  const groups = useMemo(
+    () => (backlogEnabled ? [] : groupRows(effectiveTable, sorted)),
+    [backlogEnabled, effectiveTable, sorted]
+  )
+
+  const renderRow = (row: GitHubProjectRow, titlePrefix?: React.ReactNode): React.ReactNode => (
+    <ProjectRow
+      key={row.id}
+      row={row}
+      fields={fields}
+      gridTemplate={gridTemplate}
+      widths={widths}
+      onResizeColumn={setColumnPair}
+      editable
+      onOpenDialog={() => onOpenDialog?.(row)}
+      onEditField={(fieldId, value) => onEditField?.(row, fieldId, value)}
+      onEditAssignees={(add, remove) => onEditAssignees?.(row, add, remove)}
+      onEditLabels={(add, remove) => onEditLabels?.(row, add, remove)}
+      onEditIssueType={(issueType) => onEditIssueType?.(row, issueType)}
+      onStartWork={() => onStartWork?.(row)}
+      onOpenInBrowser={() => onOpenInBrowser?.(row)}
+      sourceHost={table.project.host}
+      sourceTarget={sourceTarget}
+      titlePrefix={titlePrefix}
+    />
+  )
 
   const handleSortClick = (fieldId: string): void => {
     setSortOverride((prev) => {
@@ -206,6 +233,16 @@ export default function ProjectViewList({
           gridTemplate={gridTemplate}
           onResizeColumn={setColumnPair}
         />
+        {backlog ? (
+          <ProjectBacklogRows
+            key={JSON.stringify([backlog.scopeKey, backlog.query])}
+            rows={sorted}
+            groups={backlog.groups}
+            scopeKey={backlog.scopeKey}
+            searching={!!backlog.query}
+            renderRow={renderRow}
+          />
+        ) : null}
         {groups.map((g) => {
           const expanded = !collapsed.has(g.key)
           return (
@@ -228,28 +265,7 @@ export default function ProjectViewList({
                   }}
                 />
               ) : null}
-              {expanded
-                ? g.rows.map((row) => (
-                    <ProjectRow
-                      key={row.id}
-                      row={row}
-                      fields={fields}
-                      gridTemplate={gridTemplate}
-                      widths={widths}
-                      onResizeColumn={setColumnPair}
-                      editable
-                      onOpenDialog={() => onOpenDialog?.(row)}
-                      onEditField={(fieldId, value) => onEditField?.(row, fieldId, value)}
-                      onEditAssignees={(add, remove) => onEditAssignees?.(row, add, remove)}
-                      onEditLabels={(add, remove) => onEditLabels?.(row, add, remove)}
-                      onEditIssueType={(issueType) => onEditIssueType?.(row, issueType)}
-                      onStartWork={() => onStartWork?.(row)}
-                      onOpenInBrowser={() => onOpenInBrowser?.(row)}
-                      sourceHost={table.project.host}
-                      sourceTarget={sourceTarget}
-                    />
-                  ))
-                : null}
+              {expanded ? g.rows.map((row) => renderRow(row)) : null}
             </div>
           )
         })}

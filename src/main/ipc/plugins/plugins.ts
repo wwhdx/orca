@@ -8,6 +8,7 @@ import { takeRequiredPluginFailures } from '../../plugins/catalog/required-plugi
 import type { PluginService } from '../../plugins/plugin-service'
 import { rendererPanelOwner } from './plugin-panel-owner-key'
 import { registerPluginPanelPushHandlers } from './plugin-panel-push-ipc'
+import { registerGitHubProjectBacklogHandlers } from './github-project-backlog-ipc'
 import { registerPluginStatusBarHandlers } from './plugin-status-bar-ipc'
 import { isQualifiedPluginKey } from '../../../shared/plugins/frames/plugin-tab-key'
 import { pluginConsentRequestSchema } from '../../../shared/plugins/approval/plugin-consent-request'
@@ -66,6 +67,7 @@ export function registerPluginHandlers(
   pluginService: PluginService,
   marketplaceServices?: PluginMarketplaceHandlerServicesSource
 ): void {
+  registerGitHubProjectBacklogHandlers(pluginService)
   // All handlers must await startup discovery to avoid returning a pre-discovery empty list.
   ipcMain.handle('plugins:list', async () => listPluginsForClients(pluginService))
   ipcMain.handle('plugins:takeRequiredPluginFailures', () => takeRequiredPluginFailures())

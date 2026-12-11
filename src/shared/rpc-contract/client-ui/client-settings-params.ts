@@ -98,6 +98,7 @@ export const GitHubProjectSettings = lazyZodSchema(() =>
         }).strict()
       ),
       lastViewByProject: z.record(z.string(), z.object({ viewId: z.string() }).strict()),
+      backlogViewByProject: z.record(z.string(), z.string()).optional(),
       activeProject: GitHubProjectRef.nullable()
     })
     .strict()

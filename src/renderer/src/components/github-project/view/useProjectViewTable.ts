@@ -269,3 +269,28 @@ const EMPTY_PROJECT_SETTINGS: GitHubProjectSettings = {
 }
 
 export type ProjectViewTableState = ReturnType<typeof useProjectViewTable>
+
+export function refreshProjectView({
+  activeProject,
+  viewId,
+  doFetch,
+  currentAppliedOverride
+}: Pick<
+  ProjectViewTableState,
+  'activeProject' | 'viewId' | 'doFetch' | 'currentAppliedOverride'
+>): void {
+  if (!activeProject || !viewId) {
+    return
+  }
+  void doFetch(
+    {
+      owner: activeProject.owner,
+      ownerType: activeProject.ownerType,
+      projectNumber: activeProject.number,
+      host: githubProjectHost(activeProject.host),
+      viewId
+    },
+    true,
+    currentAppliedOverride
+  )
+}

@@ -16,7 +16,7 @@ import {
   ProjectViewTabStrip
 } from './view/ProjectViewStates'
 import { useProjectRowActions } from './row-actions/useProjectRowActions'
-import { useProjectViewTable } from './view/useProjectViewTable'
+import { refreshProjectView, useProjectViewTable } from './view/useProjectViewTable'
 import type {
   GitHubProjectFieldMutationValue,
   GitHubProjectRow
@@ -24,6 +24,17 @@ import type {
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { taskSourceRuntimeTarget } from '@/lib/work-items/task-source-runtime-target'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { Button } from '@/components/ui/button'
+import { ProjectBacklogControls } from './backlog/ProjectBacklogControls'
+import { invalidateProjectRelationships, useProjectBacklog } from './backlog/useProjectBacklog'
+import { useProjectBacklogBinding } from './backlog/useProjectBacklogBinding'
+import type {
+  GitHubProjectBacklogChange,
+  GitHubProjectBacklogGroup
+} from '../../../../shared/github/projects/project-backlog-contract'
+import { githubProjectHost } from '../../../../shared/github/projects/project-identity'
+
+const EMPTY_GROUPS: readonly GitHubProjectBacklogGroup[] = []
 
 type Props = {
   selectedRepoIds: ReadonlySet<string>
@@ -35,11 +46,41 @@ export default function ProjectViewWrapper({
   selectedRepoIds,
   sourceHostId
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   const sourceTarget = useMemo(
     () => taskSourceRuntimeTarget({ hostId: sourceHostId }),
     [sourceHostId]
   )
   const tableState = useProjectViewTable(selectedRepoIds, sourceTarget)
+  const { table, currentCacheKey, activeProject, viewId, doFetch, currentAppliedOverride } =
+    tableState
+  const { isBacklog, canBindBacklog, bindBacklogView } = useProjectBacklogBinding(
+    table,
+    tableState.sourceScope
+  )
+  const projectId = table?.project.id
+  const canOrganize =
+    sourceTarget.kind === 'local' && githubProjectHost(table?.project.host) === 'github.com'
+  const backlogProjectId = isBacklog && canOrganize ? (projectId ?? null) : null
+  const onBacklogChange = useCallback(
+    (change: GitHubProjectBacklogChange) => {
+      const active = sourceTarget.kind === 'local' && !!projectId && projectId === change.projectId
+      if (invalidateProjectRelationships(change, active ? currentCacheKey : null) && active) {
+        refreshProjectView({ activeProject, viewId, doFetch, currentAppliedOverride })
+      }
+    },
+    [
+      activeProject,
+      currentAppliedOverride,
+      currentCacheKey,
+      doFetch,
+      projectId,
+      sourceTarget.kind,
+      viewId
+    ]
+  )
+  const backlog = useProjectBacklog(backlogProjectId, onBacklogChange)
+  const groups = backlog.reply?.kind === 'state' ? backlog.reply.state.groups : EMPTY_GROUPS
   const rowActions = useProjectRowActions({
     table: tableState.table,
     currentCacheKey: tableState.currentCacheKey,
@@ -56,7 +97,22 @@ export default function ProjectViewWrapper({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <ProjectViewToolbar tableState={tableState} />
+      <ProjectViewToolbar
+        tableState={tableState}
+        backlogControls={
+          isBacklog ? (
+            <ProjectBacklogControls
+              key={tableState.currentProjectViewKey}
+              projectId={backlogProjectId}
+              {...backlog}
+            />
+          ) : canBindBacklog ? (
+            <Button variant="outline" size="sm" onClick={() => void bindBacklogView()}>
+              {t('githubProject.backlog.bindView', 'Set as Backlog')}
+            </Button>
+          ) : null
+        }
+      />
       {tableState.activeProject ? (
         <ProjectViewTabStrip
           views={tableState.views}
@@ -64,7 +120,11 @@ export default function ProjectViewWrapper({
           onPick={(viewId) => void tableState.switchView(viewId)}
         />
       ) : null}
-      <ProjectViewBody tableState={tableState} rowActions={rowActions} />
+      <ProjectViewBody
+        tableState={tableState}
+        rowActions={rowActions}
+        backlogGroups={isBacklog ? groups : null}
+      />
       <ProjectItemSlugDialog
         projectOrigin={slugOrigin}
         sourceTarget={slugSourceTarget ?? tableState.sourceTarget}
@@ -81,10 +141,12 @@ export default function ProjectViewWrapper({
 
 function ProjectViewBody({
   tableState,
-  rowActions
+  rowActions,
+  backlogGroups
 }: {
   tableState: ReturnType<typeof useProjectViewTable>
   rowActions: ReturnType<typeof useProjectRowActions>
+  backlogGroups: readonly GitHubProjectBacklogGroup[] | null
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { activeProject, error, loading, table, visibleTable } = tableState
@@ -172,6 +234,15 @@ function ProjectViewBody({
       }}
       onStartWork={rowActions.startWork}
       sourceTarget={tableState.sourceTarget}
+      backlog={
+        backlogGroups && tableState.currentProjectViewKey
+          ? {
+              scopeKey: tableState.currentProjectViewKey,
+              groups: backlogGroups,
+              query: tableState.currentAppliedOverride
+            }
+          : undefined
+      }
     />
   )
   if (visibleTable.selectedView.layout === 'ROADMAP_LAYOUT') {

@@ -151,6 +151,8 @@ export type PluginMarketplaceHostInstallPreview = {
 }
 
 export type PluginsApi = {
+  projectBacklog: (request: GitHubProjectBacklogRequest) => Promise<GitHubProjectBacklogReply>
+  onProjectBacklogChanged: (callback: (change: GitHubProjectBacklogChange) => void) => () => void
   list: () => Promise<PluginHostListEntry[]>
   listLanguagePacks: () => Promise<PluginLanguagePackRegistration[]>
   listThemes: () => Promise<PluginThemeRegistration[]>
@@ -288,3 +290,8 @@ export type PluginAutoUpdateEvent = {
   state: PluginAutoUpdateState
   updated: { pluginKey: string; name: string; version: string }[]
 }
+import type {
+  GitHubProjectBacklogChange,
+  GitHubProjectBacklogReply,
+  GitHubProjectBacklogRequest
+} from '../../../shared/github/projects/project-backlog-contract'

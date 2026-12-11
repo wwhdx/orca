@@ -5,12 +5,18 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import ProjectPicker from '../picker/ProjectPicker'
-import type { ProjectViewTableState } from './useProjectViewTable'
+import { refreshProjectView, type ProjectViewTableState } from './useProjectViewTable'
 import { githubProjectHost } from '../../../../../shared/github/projects/project-identity'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 
-export function ProjectViewToolbar({ tableState }: { tableState: ProjectViewTableState }) {
+export function ProjectViewToolbar({
+  tableState,
+  backlogControls
+}: {
+  tableState: ProjectViewTableState
+  backlogControls?: React.ReactNode
+}) {
   const t = useTranslate()
   const {
     activeProject,
@@ -18,7 +24,6 @@ export function ProjectViewToolbar({ tableState }: { tableState: ProjectViewTabl
     visibleTable,
     currentProjectViewKey,
     appliedQueryByView,
-    currentAppliedOverride,
     loading,
     viewId,
     doFetch,
@@ -31,22 +36,6 @@ export function ProjectViewToolbar({ tableState }: { tableState: ProjectViewTabl
   const refreshLabel = loading
     ? t('auto.components.github.project.ProjectViewWrapper.a8fa0d2bf5', 'Refreshing')
     : t('auto.components.github.project.ProjectViewWrapper.71fb69926c', 'Refresh')
-  const refresh = (): void => {
-    if (!activeProject || !viewId) {
-      return
-    }
-    void doFetch(
-      {
-        owner: activeProject.owner,
-        ownerType: activeProject.ownerType,
-        projectNumber: activeProject.number,
-        host: githubProjectHost(activeProject.host),
-        viewId
-      },
-      true,
-      currentAppliedOverride
-    )
-  }
   return (
     <div className="flex min-w-0 flex-none flex-wrap items-center gap-2 border-b border-border/50 bg-muted/30 px-3 py-2">
       <ProjectPicker
@@ -96,6 +85,7 @@ export function ProjectViewToolbar({ tableState }: { tableState: ProjectViewTabl
           }}
         />
       ) : null}
+      {backlogControls}
       {table ? (
         <>
           <span className="ml-auto rounded-full border border-border/50 bg-background px-2 py-0.5 text-[11px]">
@@ -119,7 +109,7 @@ export function ProjectViewToolbar({ tableState }: { tableState: ProjectViewTabl
             variant="outline"
             size="icon"
             className="h-7 w-7 cursor-pointer disabled:pointer-events-auto disabled:cursor-wait"
-            onClick={refresh}
+            onClick={() => refreshProjectView(tableState)}
             disabled={loading}
             aria-busy={loading}
             aria-label={refreshLabel}

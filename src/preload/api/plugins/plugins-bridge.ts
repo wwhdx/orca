@@ -1,4 +1,11 @@
 import { ipcRenderer } from 'electron'
+import {
+  GITHUB_PROJECT_BACKLOG_CHANGED,
+  GITHUB_PROJECT_BACKLOG_REQUEST,
+  type GitHubProjectBacklogChange,
+  type GitHubProjectBacklogReply,
+  type GitHubProjectBacklogRequest
+} from '../../../shared/github/projects/project-backlog-contract'
 import { subscribePluginPanelPush } from './plugin-panel-push-bridge'
 import type {
   PluginFrameEntry,
@@ -26,6 +33,15 @@ import type { PluginHostListEntry } from '../../../shared/plugins/plugin-list-en
 import type { PreloadApi } from '../../api-types'
 
 export const pluginsApi = {
+  projectBacklog: (request: GitHubProjectBacklogRequest): Promise<GitHubProjectBacklogReply> =>
+    ipcRenderer.invoke(GITHUB_PROJECT_BACKLOG_REQUEST, request),
+  onProjectBacklogChanged: (
+    callback: (change: GitHubProjectBacklogChange) => void
+  ): (() => void) => {
+    const handler = (_event: unknown, change: GitHubProjectBacklogChange): void => callback(change)
+    ipcRenderer.on(GITHUB_PROJECT_BACKLOG_CHANGED, handler)
+    return () => ipcRenderer.removeListener(GITHUB_PROJECT_BACKLOG_CHANGED, handler)
+  },
   list: (): Promise<PluginHostListEntry[]> => ipcRenderer.invoke('plugins:list'),
   listLanguagePacks: () => ipcRenderer.invoke('plugins:listLanguagePacks'),
   listThemes: () => ipcRenderer.invoke('plugins:listThemes'),

@@ -148,6 +148,7 @@ export function normalizeItem(raw: RawItem, position: number): NormalizedItemOut
     id: raw.id,
     itemType,
     content: {
+      ...(itemType !== 'REDACTED' && typeof content?.id === 'string' ? { id: content.id } : {}),
       number: typeof content?.number === 'number' ? content.number : null,
       title,
       body: typeof content?.body === 'string' ? content.body : null,

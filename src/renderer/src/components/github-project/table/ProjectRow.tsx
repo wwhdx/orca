@@ -36,6 +36,7 @@ type Props = {
   onOpenInBrowser?: () => void
   sourceHost?: string
   sourceTarget: RuntimeClientTarget
+  titlePrefix?: React.ReactNode
 }
 
 export default function ProjectRow({
@@ -53,7 +54,8 @@ export default function ProjectRow({
   onStartWork,
   onOpenInBrowser,
   sourceHost,
-  sourceTarget
+  sourceTarget,
+  titlePrefix
 }: Props): React.JSX.Element {
   const t = useTranslate()
   const disabled = row.itemType === 'REDACTED'
@@ -92,6 +94,7 @@ export default function ProjectRow({
             }
           >
             <div className="flex min-w-0 flex-1 items-stretch overflow-hidden">
+              {f.dataType === 'TITLE' ? titlePrefix : null}
               <ProjectCell
                 row={row}
                 field={f}

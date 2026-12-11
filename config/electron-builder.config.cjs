@@ -992,6 +992,22 @@ module.exports = {
         from: 'native/computer-use-linux/runtime.py',
         to: 'computer-use-linux/runtime.py'
       },
+      ...(process.env.ORCA_BUNDLE_GITHUB_BACKLOG === '1'
+        ? [
+            {
+              from: 'examples/plugins/github-project-hierarchy',
+              to: 'optional-plugins/github-project-hierarchy',
+              filter: [
+                'README.md',
+                'orca-plugin.json',
+                'src/**/*.ts',
+                'src/**/*.tsx',
+                'worker/*.mjs',
+                '!worker/*.test.mjs'
+              ]
+            }
+          ]
+        : []),
       featureWallResources
     ],
     // Keep local artifacts aligned with the release pipeline.

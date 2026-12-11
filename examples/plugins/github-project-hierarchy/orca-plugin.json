@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "github-project-hierarchy",
+  "publisher": "local",
+  "name": "GitHub 项目任务树",
+  "version": "1.1.0",
+  "description": "用本机 Codex 分析 GitHub Project 新任务与全项目结构。预览并确认后，保存任务分组或更新 GitHub 子议题。",
+  "engines": { "orca": ">=1.4.288" },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "hierarchy",
+        "title": "GitHub 项目任务树",
+        "icon": "layers",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "statusBarItems": [
+      { "id": "hierarchy", "text": "任务树", "icon": "layers", "tooltip": "GitHub 项目任务树" }
+    ]
+  },
+  "capabilities": [{ "kind": "storage:own" }]
+}

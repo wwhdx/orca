@@ -27,9 +27,12 @@ import { readRecord, readString, readTextContent } from '../../app-server/codex-
 import type { CodexThreadItem } from './codex-thread-item-identity'
 import { journalReasoningBody } from '../../../native-chat/agent-session-journal/item-lifecycle/journal-reasoning-row'
 
-export function codexMessageBlocks(item: CodexThreadItem): NativeChatBlock[] {
+export function codexMessageBlocks(
+  item: CodexThreadItem,
+  format: 'display' | 'source' = 'display'
+): NativeChatBlock[] {
   const display = (value: string) =>
-    item.type === 'userMessage' ? codexUserMessageText(value) : value
+    format === 'display' && item.type === 'userMessage' ? codexUserMessageText(value) : value
   const text =
     item.type === 'agentMessage'
       ? (readString(item, 'text') ?? readTextContent(item, 'content'))

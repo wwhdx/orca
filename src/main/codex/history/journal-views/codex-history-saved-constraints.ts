@@ -63,7 +63,9 @@ export function constrainSavedHistoryItem(
       if (
         body.role !== 'user' ||
         (Object.hasOwn(item, 'content') &&
-          !isDeepStrictEqual(body.blocks, codexMessageBlocks(item)))
+          !isDeepStrictEqual(body.blocks, codexMessageBlocks(item)) &&
+          // Older journals retain the original reply envelope.
+          !isDeepStrictEqual(body.blocks, codexMessageBlocks(item, 'source')))
       ) {
         return null
       }

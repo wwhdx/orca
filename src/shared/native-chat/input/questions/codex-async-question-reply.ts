@@ -1,3 +1,4 @@
+import { escapeTerminalControlCharacters } from '../../../terminal/output/terminal-control-character-escape'
 import { CODEX_ASYNC_QUESTION_TOOL } from './codex-async-question-input'
 import { askAnswerQuote } from './native-chat-ask-answer'
 
@@ -65,7 +66,8 @@ export function codexUserMessageText(text: string): string {
       return text
     }
     const quote = askAnswerQuote({ question: item.question, multiSelect: false, options: [] })
-    pairs.push(quote + item.answer)
+    pairs.push(quote + item.answer.replaceAll('\r\n', '\n'))
   }
-  return pairs.join('\n\n')
+  // Decoding JSON can introduce terminal controls that were escaped in the source.
+  return escapeTerminalControlCharacters(pairs.join('\n\n'))
 }

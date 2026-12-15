@@ -4,6 +4,7 @@ import {
   type NativeChatMessage
 } from '../../../shared/native-chat/native-chat-types'
 import { NATIVE_CHAT_NOTICE_COPY } from '../../../shared/native-chat/transcript/notices/native-chat-notice'
+import { codexUserMessageText } from '../../../shared/native-chat/input/questions/codex-async-question-reply'
 import { asRecord } from '../../ai-vault/parsing/session-record-fields'
 import { extractString } from '../../../shared/text/trimmed-string'
 import { parseJsonObject } from '../../ai-vault/parsing/session-json-object'
@@ -37,6 +38,22 @@ export function decodeCodexTranscriptLine(
   if (!record) {
     return null
   }
+  const message = decodeCodexRecord(record, fallbackId, options?.historyImport === true)
+  if (message?.role === 'user') {
+    for (const block of message.blocks) {
+      if (block.type === 'text') {
+        block.text = codexUserMessageText(block.text)
+      }
+    }
+  }
+  return message
+}
+
+function decodeCodexRecord(
+  record: Record<string, unknown>,
+  fallbackId: string,
+  historyImport: boolean
+): NativeChatMessage | null {
   const payload = asRecord(record.payload)
   if (!payload) {
     const id = extractString(record.id) ?? fallbackId
@@ -49,7 +66,7 @@ export function decodeCodexTranscriptLine(
     return codexResponseItem(payload, baseId, timestamp)
   }
   if (record.type === 'event_msg') {
-    return codexEventMessage(payload, baseId, timestamp, options?.historyImport === true)
+    return codexEventMessage(payload, baseId, timestamp, historyImport)
   }
   return null
 }

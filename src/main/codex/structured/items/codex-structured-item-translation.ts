@@ -12,6 +12,7 @@ import {
 import type { AgentJournalItemBody } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatBlock } from '../../../../shared/native-chat/native-chat-types'
 import { CODEX_ASYNC_QUESTION_TOOL } from '../../../../shared/native-chat/input/questions/codex-async-question-input'
+import { codexUserMessageText } from '../../../../shared/native-chat/input/questions/codex-async-question-reply'
 import { journalPayload } from '../../../native-chat/agent-session-journal/item-lifecycle/journal-payload-bounds'
 import { unhandledProviderFrameJournalItem } from '../../../native-chat/agent-session-wire/providers/unhandled-provider-frame'
 import { codexImageItemBody } from './codex-image-item-translation'
@@ -26,13 +27,18 @@ import { readRecord, readString, readTextContent } from '../../app-server/codex-
 import type { CodexThreadItem } from './codex-thread-item-identity'
 import { journalReasoningBody } from '../../../native-chat/agent-session-journal/item-lifecycle/journal-reasoning-row'
 
-export function codexMessageBlocks(item: CodexThreadItem): NativeChatBlock[] {
+export function codexMessageBlocks(
+  item: CodexThreadItem,
+  format: 'display' | 'source' = 'display'
+): NativeChatBlock[] {
+  const display = (value: string) =>
+    format === 'display' && item.type === 'userMessage' ? codexUserMessageText(value) : value
   const text =
     item.type === 'agentMessage'
       ? (readString(item, 'text') ?? readTextContent(item, 'content'))
       : readString(item, 'text')
   if (text !== null) {
-    return [{ type: 'text', text }]
+    return [{ type: 'text', text: display(text) }]
   }
   const content = item.content
   if (!Array.isArray(content)) {
@@ -45,7 +51,7 @@ export function codexMessageBlocks(item: CodexThreadItem): NativeChatBlock[] {
     }
     const partText = readString(part as Record<string, unknown>, 'text')
     if (partText !== null) {
-      blocks.push({ type: 'text', text: partText })
+      blocks.push({ type: 'text', text: display(partText) })
       continue
     }
     const record = part as Record<string, unknown>

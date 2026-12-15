@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
-import { makePlan, prepareMoves } from './hierarchy.mjs'
+import { test } from 'vitest'
+import {
+  makePlan,
+  prepareMoves
+} from '../../examples/plugins/github-project-hierarchy/worker/hierarchy.mjs'
 
 const existing = [
   { id: 'release', kind: 'issue', parentId: null, ref: 'repo#1' },

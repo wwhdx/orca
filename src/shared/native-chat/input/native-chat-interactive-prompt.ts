@@ -88,6 +88,19 @@ export function parseApprovalFromStatus(
 ): ChatApproval | null {
   const planReview = parseOmpPlanReviewPrompt(interactivePrompt)
   if (planReview) {
+    // External Codex uses the review wire format to bind a tap to one live request.
+    if (
+      agent === 'codex' &&
+      planReview.requestTitle &&
+      /^codex_(?:choice|command)_[a-f0-9]{32}$/.test(planReview.reviewId)
+    ) {
+      return {
+        title: planReview.requestTitle,
+        subject: { kind: 'plan', text: planReview.plan },
+        options: planReview.options,
+        neutralOptions: true
+      }
+    }
     return {
       title: say('planReviewTitle'),
       description: say('planRefineHint'),

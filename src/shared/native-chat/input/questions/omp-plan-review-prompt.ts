@@ -12,6 +12,7 @@ type OmpPlanReviewOption = { id: string; label: string }
 
 export type OmpPlanReviewPrompt = {
   reviewId: string
+  requestTitle?: string
   plan: string
   options: { label: string; send: string }[]
 }
@@ -87,5 +88,16 @@ export function parseOmpPlanReviewPrompt(
       ? [{ label, send: buildOmpPlanReviewAnswer(reviewId, choice) }]
       : []
   })
-  return cardOptions.length > 0 ? { reviewId, plan, options: cardOptions } : null
+  if (cardOptions.length === 0) {
+    return null
+  }
+  const title = 'requestTitle' in review ? review.requestTitle : null
+  const requestTitle =
+    typeof title === 'string' &&
+    title.trim().length > 0 &&
+    title.length <= 80 &&
+    !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title)
+      ? title.trim()
+      : undefined
+  return { reviewId, plan, options: cardOptions, ...(requestTitle ? { requestTitle } : {}) }
 }
